@@ -12,17 +12,50 @@ on:
 
 jobs:
   build_and_deploy:
+    environment: nuget.org
+    permissions:
+      contents: read
+      id-token: write
     env:
       BASE_VERSION: 0.99.0
     runs-on: windows-latest
     steps:
+    - name: Validate release tag
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      shell: pwsh
+      env:
+        RELEASE_TAG: ${{ github.ref_name }}
+      run: |
+        if ($env:RELEASE_TAG -cne $env:BASE_VERSION) {
+          throw "Tag '$env:RELEASE_TAG' must match BASE_VERSION '$env:BASE_VERSION'."
+        }
     - uses: actions/checkout@v1
     - name: Build
       shell: cmd
       run: |
         dotnet build -p:Configuration=Release
+    - name: Set up NuGet for release packaging
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      uses: NuGet/setup-nuget@v2
+    - name: Package release
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      shell: pwsh
+      run: nuget pack JsonRpcSharp.nuspec -Version $env:BASE_VERSION -OutputDirectory artifacts
+    - name: Log in to NuGet
+      if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref_type == 'tag')
+      uses: NuGet/login@v1
+      id: nuget-login
+      with:
+        username: ${{ vars.NUGET_USER }}
     - name: Package and upload
       if: github.event_name == 'push' && github.ref == 'refs/heads/master'
       run: |
         git clone https://github.com/nblockchain/fsx
-        fsx\Tools\fsi.bat fsx\Tools\nugetPush.fsx $env:BASE_VERSION ${{secrets.NUGET_API_KEY}}
+        fsx\Tools\fsi.bat fsx\Tools\nugetPush.fsx $env:BASE_VERSION ${{ steps.nuget-login.outputs.nuget-api-key }}
+    - name: Upload release
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      shell: pwsh
+      env:
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.nuget-api-key }}
+      run: |
+        dotnet nuget push "artifacts/JsonRpcSharp.$env:BASE_VERSION.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
