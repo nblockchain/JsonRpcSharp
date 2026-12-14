@@ -46,7 +46,7 @@ jobs:
       uses: NuGet/login@v1
       id: nuget-login
       with:
-        username: ${{ vars.NUGET_USER }}
+        user: ${{ vars.NUGET_USER }}
     - name: Package and upload
       if: github.event_name == 'push' && github.ref == 'refs/heads/master'
       run: |
