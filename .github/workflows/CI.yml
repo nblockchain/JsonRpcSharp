@@ -49,13 +49,22 @@ jobs:
         user: ${{ vars.NUGET_USER }}
     - name: Package and upload
       if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      shell: pwsh
+      env:
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
       run: |
+        if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+          throw "NuGet login did not return an API key."
+        }
         git clone https://github.com/nblockchain/fsx
-        fsx\Tools\fsi.bat fsx\Tools\nugetPush.fsx $env:BASE_VERSION ${{ steps.nuget-login.outputs.nuget-api-key }}
+        fsx\Tools\fsi.bat fsx\Tools\nugetPush.fsx $env:BASE_VERSION $env:NUGET_API_KEY
     - name: Upload release
       if: github.event_name == 'push' && github.ref_type == 'tag'
       shell: pwsh
       env:
-        NUGET_API_KEY: ${{ steps.nuget-login.outputs.nuget-api-key }}
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
       run: |
+        if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+          throw "NuGet login did not return an API key."
+        }
         dotnet nuget push "artifacts/JsonRpcSharp.$env:BASE_VERSION.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json
