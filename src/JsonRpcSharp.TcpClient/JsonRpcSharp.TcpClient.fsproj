@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0</TargetFrameworks>
     <TargetProfile>netstandard</TargetProfile>
+    <!-- Mono's F# compiler needs uncompressed signatures to read this assembly. -->
+    <OtherFlags>$(OtherFlags) --compressmetadata-</OtherFlags>
   </PropertyGroup>
 
   <ItemGroup>
