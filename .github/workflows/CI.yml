@@ -17,7 +17,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      BASE_VERSION: 0.99.1
+      BASE_VERSION: 0.99.9.1
     runs-on: windows-latest
     steps:
     - name: Validate release tag
